@@ -1,0 +1,121 @@
+// src/components/PostsTable.jsx
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+// import styles from "./PostsTable.module.css"; // 若有 CSS 模組可啟用
+
+// 取得文章資料的 API 函式
+const fetchPosts = async () => {
+  const res = await axios.get("http://localhost:3000/api/posts");
+  return res.data;
+};
+
+export default function PostsTable() {
+  // 控制 modal 顯示的狀態
+  const [selectedPost, setSelectedPost] = useState(null);
+
+  // 使用 TanStack Query 取得資料
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["posts"],
+    queryFn: fetchPosts,
+    staleTime: 1000 * 60 // 資料在 1 分鐘內不會重新請求 
+  });
+
+  // 資料載入中
+  if (isLoading) return <p>Loading...</p>;
+  // 資料載入失敗
+  if (isError) return <p>Error fetching posts</p>;
+
+  return (
+    <div>
+      {/* 文章列表表格 */}
+      <table
+        border="1"
+        cellPadding="8"
+        style={{
+          borderCollapse: "collapse",
+          width: "100%",
+          tableLayout: "fixed",
+        }}
+      >
+        <thead>
+          <tr>
+            <th style={{ width: "50px" }}>ID</th>
+            <th style={{ width: "120px" }}>作者</th>
+            <th style={{ width: "120px" }}>日期</th>
+            <th>內容</th>
+            {/* 操作欄位 */}
+            <th style={{ width: "80px" }}>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((post) => (
+            <tr key={post.id} style={{ height: "60px" }}>
+              <td>{post.id}</td>
+              <td>{post.author}</td>
+              <td>{post.date}</td>
+              {/* 內容欄，過長時省略顯示 */}
+              <td
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {post.content}
+              </td>
+              {/* 操作欄，內容超過 10 字才顯示展開按鈕 */}
+              <td>
+                {post.content.length > 10 && (
+                  <button
+                    onClick={() => setSelectedPost(post)}
+                  >
+                    展開
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* 彈出視窗 Modal，顯示完整內容 */}
+      {selectedPost && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 999,
+          }}
+          // 點擊遮罩關閉 modal
+          onClick={() => setSelectedPost(null)}
+        >
+          <div
+            style={{
+              backgroundColor: "white",
+              padding: "20px",
+              maxWidth: "600px",
+              borderRadius: "8px",
+              maxHeight: "80vh", // 最大高度
+              overflowY: "auto", // 超出時顯示滾動條
+            }}
+            // 阻止事件冒泡，避免點擊內容區也關閉
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>完整內容</h2>
+            <p style={{ color: "black" }}>{selectedPost.content}</p>
+            <button onClick={() => setSelectedPost(null)}>關閉</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
